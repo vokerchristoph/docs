@@ -1,0 +1,47 @@
+---
+title: "Voker Events, Sessions, Messages, and Fingerprints"
+sidebarTitle: "Events"
+description: "Learn how Voker tracks LLM interactions as events, organizes them into sessions, and captures messages and environment fingerprints for full observability."
+---
+
+Every time your agent runs — whether it handles a user message or executes a workflow step — Voker records that interaction as an event. Events are the foundational unit of the platform: they power your analytics dashboards, populate your logs, and give you the raw data you need to debug and improve your agents over time.
+
+## Events
+
+An event represents a single tracked interaction for a specific agent version and person. Every LLM call or wrapped execution produces exactly one event. You use events to understand what happened, when it happened, and which version of your agent was responsible.
+
+Each event is linked to:
+
+- A specific **agent version** — the configuration that was active at the time
+- A **person** — the end user who triggered the interaction
+- An optional **session** — a grouping that connects related events across a conversation or workflow
+
+## Event sessions
+
+An event session groups multiple related events under a single identifier, representing a full conversation or workflow. You provide the session ID when creating events, and Voker uses it to associate them together.
+
+Sessions are useful when a single conversation spans multiple LLM calls. Rather than treating each call in isolation, a session lets you see the full arc of an interaction — what the user asked, how the agent responded at each step, and where things may have gone wrong.
+
+<Tip>
+Use a stable, unique identifier as your session ID — a UUID or your application's existing conversation ID works well. Avoid using values that change over time, like timestamps or random strings regenerated per request. A consistent session ID ensures all related events are grouped correctly, even if the underlying message history evolves.
+</Tip>
+
+## Messages
+
+Each event contains the messages exchanged during the interaction. This includes:
+
+- **User inputs** — what the person sent to the agent
+- **System prompts** — the instructions that shaped the model's behavior
+- **Model responses** — what the model returned
+
+Messages are stored in order and reflect the exact content sent to and received from the model. You can inspect them directly in Voker to verify prompt behavior or reproduce a specific interaction.
+
+## Fingerprints
+
+Every event is associated with a fingerprint that captures the environment in which the interaction occurred. This includes details such as:
+
+- Programming language and runtime version
+- SDK versions in use
+- System information
+
+Fingerprints help you diagnose environment-specific differences in agent behavior. If an agent behaves differently across deployments, comparing fingerprints can surface the underlying cause — such as a dependency version mismatch or an OS-level difference.

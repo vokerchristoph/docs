@@ -1,0 +1,154 @@
+---
+title: "Quickstart: Start Tracking AI Agent Calls with Voker"
+sidebarTitle: "Quickstart"
+description: "Install the Voker Python or TypeScript SDK, set your API key, and instrument your first AI agent with a single drop-in import swap in minutes."
+---
+
+This guide walks you through installing Voker, configuring your API key, and making your first tracked LLM call. By the end, you'll have a working integration that captures every request your agent makes — no extra code required beyond swapping the import.
+
+<Note>
+  The SDK does not currently support Audio, Video or Image modalities.
+</Note>
+
+<Tabs>
+  <Tab title="Python">
+    <Steps>
+      <Step title="Install the package">
+        Install `voker` using your preferred package manager.
+
+        <CodeGroup>
+
+        ```bash pip
+        pip install voker
+        ```
+
+        ```bash uv
+        uv add voker
+        ```
+
+        ```bash poetry
+        poetry add voker
+        ```
+
+        </CodeGroup>
+      </Step>
+      <Step title="Set your API key">
+        Export your Voker API key as an environment variable. You can find your key in the Voker dashboard.
+
+        ```bash
+        export VOKER_API_KEY=your_api_key_here
+        ```
+      </Step>
+      <Step title="Swap your LLM import">
+        Replace the standard OpenAI import with the Voker-wrapped version. No other changes to your code are needed.
+
+        ```python
+        # remove this
+        from openai import OpenAI
+        
+        # add this
+        from voker.ai.provider_openai import OpenAI
+        
+        client = OpenAI()
+        
+        client.chat.completions.create(
+            voker_agent="customer-support-agent",  # required
+            voker_session="user-session-1",        # required
+            model="gpt-4.1-mini",
+            messages=[
+                {
+                    "role": "user",
+                    "content": "Hello, world!",
+                }
+            ],
+        )
+        ```
+
+        Pass `voker_agent` to identify which agent made the call, and `voker_session` to group calls by user session.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="TypeScript">
+    <Steps>
+      <Step title="Install the package">
+        Install `@voker/voker` using your preferred package manager.
+
+        <CodeGroup>
+
+        ```bash npm
+        npm install @voker/voker
+        ```
+
+        ```bash pnpm
+        pnpm add @voker/voker
+        ```
+
+        ```bash bun
+        bun add @voker/voker
+        ```
+
+        ```bash yarn
+        yarn add @voker/voker
+        ```
+
+        </CodeGroup>
+      </Step>
+      <Step title="Set your API key">
+        Export your Voker API key as an environment variable. You can find your key in the Voker dashboard.
+
+        ```bash
+        export VOKER_API_KEY=your_api_key_here
+        ```
+      </Step>
+      <Step title="Swap your LLM import">
+        Replace the standard OpenAI import with the Voker-wrapped version. No other changes to your code are needed.
+
+        ```typescript
+        // remove this
+        import { OpenAI } from 'openai';
+        
+        // add this
+        import { OpenAI } from '@voker/voker/ai/provider-openai';
+        
+        const client = new OpenAI();
+        
+        await client.chat.completions.create({
+            vokerAgent: 'customer-support-agent', // required
+            vokerSession: 'user-session-1',       // required
+            model: 'gpt-4o',
+            messages: [
+                {
+                    role: 'user',
+                    content: 'Hello, world!',
+                },
+            ],
+        });
+        ```
+
+        Pass `vokerAgent` to identify which agent made the call, and `vokerSession` to group calls by user session.
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Next steps
+
+Once you're tracking calls, explore provider-specific features and configuration options:
+
+<CardGroup cols={2}>
+  <Card title="OpenAI" icon="openai" iconType="brands" href="/providers/openai">
+    Chat Completions and Responses API support.
+  </Card>
+
+  <Card title="Anthropic" icon="robot" href="/providers/anthropic">
+    Messages API support with Claude models.
+  </Card>
+
+  <Card title="Gemini" icon="google" iconType="brands" href="/providers/gemini">
+    Gemini Generate Content and Interactions API support.
+  </Card>
+
+  <Card title="AI SDK" icon="wand-magic-sparkles" href="/providers/ai-sdk">
+    Vercel AI SDK integration with `wrapAiSdk()`.
+  </Card>
+</CardGroup>

@@ -1,0 +1,95 @@
+---
+title: "Integrate Voker with Anthropic to Track Claude Calls"
+sidebarTitle: "Anthropic"
+description: "Instrument your Anthropic SDK with Voker in one line. Track Messages API calls across Claude models, agents, and sessions with zero latency overhead."
+icon:
+  style: "brands"
+  name: "anthropic"
+  library: "fontawesome"
+---
+
+Voker wraps the Anthropic SDK with a drop-in replacement that captures every Messages API call automatically. You swap one import, add two parameters to your existing calls, and Voker records prompts, completions, model metadata, and session context in the background — no changes to your business logic required.
+
+## Installation
+
+Install the Voker SDK alongside the Anthropic SDK.
+
+<CodeGroup>
+
+```bash pip
+pip install voker anthropic
+```
+
+```bash uv
+uv add voker anthropic
+```
+
+```bash npm
+npm install @voker/voker @anthropic-ai/sdk
+```
+
+```bash pnpm
+pnpm add @voker/voker @anthropic-ai/sdk
+```
+
+</CodeGroup>
+
+## Usage
+
+Replace your existing Anthropic import with the Voker-wrapped version, then add `voker_agent` and `voker_session` to each call you want to track.
+
+<Tabs>
+  <Tab title="Python">
+
+```python
+# Before
+from anthropic import Anthropic
+
+# After
+from voker.ai.provider_anthropic import Anthropic
+
+client = Anthropic()
+
+client.messages.create(
+    voker_agent="my-agent",      # required
+    voker_session="session-123", # required
+    model="claude-opus-4-5",
+    max_tokens=1024,
+    messages=[{"role": "user", "content": "Hello!"}]
+)
+```
+
+  </Tab>
+  <Tab title="TypeScript">
+
+```typescript
+// Before
+import Anthropic from '@anthropic-ai/sdk';
+
+// After
+import Anthropic from '@voker/voker/ai/provider-anthropic';
+
+const client = new Anthropic();
+
+await client.messages.create({
+    vokerAgent: 'my-agent',      // required
+    vokerSession: 'session-123', // required
+    model: 'claude-opus-4-5',
+    max_tokens: 1024,
+    messages: [{ role: 'user', content: 'Hello!' }]
+});
+```
+
+  </Tab>
+</Tabs>
+
+`voker_agent` (Python) / `vokerAgent` (TypeScript) identifies which agent made the call. `voker_session` / `vokerSession` ties the call to a specific user session. Both are required for Voker to attribute events correctly.
+
+<Warning>
+  Voker does not currently support the Audio, Video, or Image modalities of the Anthropic API. Only text-based Messages API calls are tracked.
+</Warning>
+
+## Next steps
+
+- [Python SDK reference](/sdks/python) — environment setup, API key configuration, and full method reference.
+- [TypeScript SDK reference](/sdks/typescript) — installation, configuration, and type definitions.

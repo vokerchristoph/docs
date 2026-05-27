@@ -1,0 +1,218 @@
+---
+title: "Voker Python SDK: Install, Configure, and Reference"
+sidebarTitle: "Python"
+description: "Complete reference for the Voker Python SDK — install, configure, and instrument your AI agents with VokerClient, ApiClient, and provider integrations."
+---
+
+The Voker Python SDK lets you instrument AI agents built with OpenAI, Anthropic, Gemini, and other LLM providers. You swap your existing provider import for the Voker-wrapped version, tag each call with a session and agent name, and Voker automatically captures inputs, outputs, and metadata — all in a background thread so your application latency is unaffected.
+
+## Installation
+
+<CodeGroup>
+
+```bash pip
+pip install voker
+```
+
+```bash uv
+uv add voker
+```
+
+```bash poetry
+poetry add voker
+```
+
+</CodeGroup>
+
+<Note>
+  Set the `VOKER_API_KEY` environment variable to your API key before using the SDK. You can find your key in the Voker dashboard.
+</Note>
+
+## Quick start
+
+Replace your existing LLM provider import with the Voker-wrapped version. No other code changes are required.
+
+```python
+# Before
+from openai import OpenAI
+
+# After
+from voker.ai.provider_openai import OpenAI
+
+client = OpenAI()
+
+client.chat.completions.create(
+    voker_agent="customer-support-agent",  # required
+    voker_session="user-session-1",        # required
+    model="gpt-4.1-mini",
+    messages=[{"role": "user", "content": "Hello, world!"}],
+)
+```
+
+The `voker_agent` parameter identifies which agent handled the request. The `voker_session` parameter ties the call to a specific user session. Both are required for Voker to associate the event with the correct agent and person in your dashboard.
+
+For provider-specific setup guides, see [OpenAI](/providers/openai), [Anthropic](/providers/anthropic), and [Gemini](/providers/gemini).
+
+## VokerClient
+
+`VokerClient` is the recommended way to create and manage Agents, Agent Versions, People, and Events from your application code. All API requests are dispatched in a background thread, so calling any method on `VokerClient` does not block your main process.
+
+```python
+from voker import VokerClient
+
+client = VokerClient()
+
+# Create an agent
+client.agents.create(agent_name="customer-support-agent", description="Handles customer queries")
+
+# Track a person
+client.people.create(person_id="user-123", properties={"plan": "pro", "email": "user@example.com"})
+
+# Record an event
+client.events.create(
+    event_name="llm",
+    properties={"model": "gpt-4.1-mini", "tokens": 142},
+    session="user-session-1",
+    agent="customer-support-agent",
+    person="user-123",
+)
+
+# Flush pending requests and close the client when your process exits
+client.close()
+```
+
+### VokerClient
+
+The main entry point. Instantiate once and reuse throughout your application.
+
+| Field            | Type                        | Description                                      |
+| ---------------- | --------------------------- | ------------------------------------------------ |
+| `events`         | `VokerClient_Events`        | Create events tied to sessions, agents, and people. |
+| `people`         | `VokerClient_People`        | Create and update person records.                |
+| `agents`         | `VokerClient_Agents`        | Create agent records.                            |
+| `agent_versions` | `VokerClient_AgentVersions` | Create agent version records.                    |
+
+**`close()`** — Waits for all pending background requests to complete and shuts down the worker thread. Call this before your process exits to avoid dropped events.
+
+### VokerClient_Agents
+
+**`create(agent_name: str, description: Optional[str])`** — Creates an agent with the given name. If the agent already exists, the call is a no-op.
+
+### VokerClient_AgentVersions
+
+**`create(agent_name: str, agent_version_name: str, description: Optional[str])`** — Creates a new version under the specified agent.
+
+### VokerClient_Events
+
+**`create(event_name: str, properties: EventProperties, session: str, agent: Optional[str], agent_version: Optional[str], person: Optional[str])`** — Enqueues an event for background delivery. `session` is required; all other association fields are optional.
+
+### VokerClient_People
+
+**`create(person_id: str, properties: dict[str, Any])`** — Creates a person record with the given ID and properties. If the person already exists, the call is a no-op.
+
+**`update(person_id: str, properties: dict)`** — Merges the provided properties into an existing person record.
+
+## ApiClient
+
+`ApiClient` gives you direct, synchronous access to the Voker REST API. Use it when you need to fetch existing records — for example, to check whether an agent or person already exists before creating one, or to retrieve a fingerprint ID for custom event tracking. Unlike `VokerClient`, requests are made on the calling thread and return typed response objects.
+
+```python
+from voker import ApiClient
+
+api = ApiClient()
+
+# Fetch an agent
+agent = api.agents.get("customer-support-agent")
+print(agent.agent_name, agent.agent_number)
+
+# Fetch or create a person
+person = api.people.get("user-123")
+
+# Create a fingerprint for custom event tracking
+fingerprint = api.fingerprints.create()
+print(fingerprint.fingerprint_id)
+```
+
+### ApiClient
+
+| Field            | Type                       | Description                                        |
+| ---------------- | -------------------------- | -------------------------------------------------- |
+| `events`         | `ApiClient_Events`         | Create events directly via the API.                |
+| `people`         | `ApiClient_People`         | Get, create, and update person records.            |
+| `fingerprints`   | `ApiClient_Fingerprints`   | Create anonymous fingerprint identifiers.          |
+| `agents`         | `ApiClient_Agents`         | Create and fetch agent records.                    |
+| `agent_versions` | `ApiClient_AgentVersions`  | Create and fetch agent version records.            |
+
+### ApiClient_Agents
+
+**`create(agent_name: str, description: Optional[str]) -> Agent`** — Creates and returns a new agent.
+
+**`get(agent_name: str) -> Agent`** — Returns the agent with the given name.
+
+### ApiClient_AgentVersions
+
+**`create(agent_name: str, agent_version_name: str, description: Optional[str]) -> AgentVersion`** — Creates and returns a new version under the given agent.
+
+**`get(agent_name: str, agent_version_name: str) -> AgentVersion`** — Returns the specified agent version.
+
+### ApiClient_Events
+
+**`create(event_name: str, properties: EventProperties, session: str, fingerprint_id: str, agent: Optional[str], agent_version: Optional[str], person: Optional[str])`** — Creates an event. Unlike `VokerClient_Events`, this method requires a `fingerprint_id`.
+
+### ApiClient_Fingerprints
+
+**`create() -> Fingerprint`** — Generates and returns a new anonymous fingerprint identifier.
+
+### ApiClient_People
+
+**`get(person_id: str) -> Person`** — Returns the person with the given ID.
+
+**`create(person_id: str, properties: dict[str, Any]) -> Person`** — Creates and returns a new person.
+
+**`update(person_id: str, properties: dict) -> Person`** — Merges properties into an existing person and returns the updated record.
+
+## Types
+
+These data classes are returned by `ApiClient` methods.
+
+### Agent
+
+Represents an AI agent registered in Voker.
+
+| Field            | Type                   | Description                                        |
+| ---------------- | ---------------------- | -------------------------------------------------- |
+| `agent_name`     | `str`                  | Unique identifier name for the agent.              |
+| `description`    | `str \| None`          | Optional human-readable description.               |
+| `agent_number`   | `int`                  | Auto-assigned numeric identifier.                  |
+| `created_at`     | `datetime`             | Timestamp when the agent was created.              |
+| `deprecated_at`  | `datetime \| None`     | Timestamp when the agent was deprecated, if ever.  |
+
+### AgentVersion
+
+Represents a specific version of an agent.
+
+| Field                  | Type               | Description                                               |
+| ---------------------- | ------------------ | --------------------------------------------------------- |
+| `agent_version_name`   | `str`              | Unique name for this version within the agent.            |
+| `description`          | `str \| None`      | Optional description.                                     |
+| `agent_version_number` | `int`              | Auto-assigned numeric identifier.                         |
+| `created_at`           | `datetime`         | Timestamp when the version was created.                   |
+| `deprecated_at`        | `datetime \| None` | Timestamp when the version was deprecated, if ever.       |
+
+### Fingerprint
+
+An anonymous identifier used to track activity without a known person ID.
+
+| Field            | Type  | Description              |
+| ---------------- | ----- | ------------------------ |
+| `fingerprint_id` | `str` | Unique fingerprint value. |
+
+### Person
+
+Represents a user or entity tracked in Voker.
+
+| Field        | Type                    | Description                                   |
+| ------------ | ----------------------- | --------------------------------------------- |
+| `person_id`  | `str`                   | Your application's identifier for this person. |
+| `properties` | `dict[str, Any] \| None`| Arbitrary key-value metadata.                 |
+| `created_at` | `datetime`              | Timestamp when the person was first created.  |

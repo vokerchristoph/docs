@@ -1,0 +1,66 @@
+---
+title: "Integrate Voker with the Vercel AI SDK (wrapAiSdk)"
+sidebarTitle: "AI SDK"
+description: "Wrap the Vercel AI SDK with Voker using wrapAiSdk(). Track generateText, streamText, and other AI SDK calls across agents and sessions. TypeScript only."
+---
+
+Voker supports the Vercel AI SDK through a wrapper function that intercepts AI SDK calls and forwards analytics to Voker. This integration is TypeScript-only. Rather than replacing a provider client directly, you wrap the `ai` module itself using `wrapAiSdk()`, which returns instrumented versions of all AI SDK functions — including `generateText`, `streamText`, and `generateObject`.
+
+## Installation
+
+Install the AI SDK and the Voker TypeScript SDK.
+
+<CodeGroup>
+
+```bash npm
+npm install ai @voker/voker
+```
+
+```bash pnpm
+pnpm add ai @voker/voker
+```
+
+```bash bun
+bun add ai @voker/voker
+```
+
+```bash yarn
+yarn add ai @voker/voker
+```
+
+</CodeGroup>
+
+## Usage
+
+Import the entire `ai` module as a namespace, pass it to `wrapAiSdk()`, and destructure the functions you need from the result. Add `vokerAgent` and `vokerSession` to each call you want to track.
+
+```typescript
+import * as ai from 'ai';
+import { wrapAiSdk } from '@voker/voker/ai/provider-aisdk';
+
+const { generateText } = wrapAiSdk(ai);
+
+await generateText({
+    vokerAgent: 'customer-support-agent', // required
+    vokerSession: 'user-session-1',       // required
+    model: 'anthropic/claude-sonnet-4.5',
+    prompt: 'Write a vegetarian lasagna recipe for 4 people.',
+});
+```
+
+The key difference from the original AI SDK usage is:
+
+- Remove the named import (`import { generateText } from 'ai'`).
+- Import the full `ai` namespace instead (`import * as ai from 'ai'`).
+- Wrap the namespace with `wrapAiSdk(ai)` and destructure what you need.
+- Pass `vokerAgent` and `vokerSession` on each tracked call.
+
+`vokerAgent` identifies which agent made the call. `vokerSession` ties the call to a specific user session. Both are required for Voker to attribute events correctly.
+
+<Warning>
+  Voker does not currently support the Audio, Video, or Image modalities of the AI SDK. Only text-based functions such as `generateText` and `streamText` are tracked. This integration is TypeScript only — there is no Python equivalent for the AI SDK.
+</Warning>
+
+## Next steps
+
+- [TypeScript SDK reference](/sdks/typescript) — installation, configuration, and type definitions.

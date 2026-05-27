@@ -1,0 +1,111 @@
+---
+title: "Voker Changelog: New Features and SDK Release Notes"
+sidebarTitle: "Changelog"
+description: "Track every update to the Voker platform, REST API, and SDKs. New features, bug fixes, and breaking changes listed in reverse chronological order."
+---
+
+This changelog tracks every notable update to the Voker platform, REST API, and SDKs. Entries are listed in reverse chronological order so you can find the latest changes first. Breaking changes are called out explicitly to help you plan any required updates to your integration.
+
+---
+
+## May 1, 2026
+
+- Introduced a new sidebar with a company and project switcher.
+- Added support and documentation for the AI SDK.
+- Added TypeScript code examples for OpenAI, Anthropic, and Gemini.
+- Updated bar chart colors across the dashboard.
+
+## April 24, 2026
+
+- Added agent name and version display to the Agent Details page.
+- Improved chart labels on the dashboard for clarity.
+- Added pending member invites to the Settings page.
+- Fixed a bug where session paths were displayed out of order.
+- Fixed navigation and search bugs across the platform.
+
+## April 17, 2026
+
+- Added the option to sign up with a magic link.
+
+## April 10, 2026
+
+<Warning>
+  **Breaking changes** — Python `voker` v0.0.10 and Node `@voker/voker` v0.0.7 introduce the following required changes:
+
+  - `vokerSession` is now required when creating an event.
+  - `vokerAgent` is now required when creating an event.
+
+  Update your integration before upgrading to these SDK versions.
+</Warning>
+
+- Expanded the capabilities of Intents, Corrections, and Resolutions by adding tool calls to their context.
+- Fixed a bug where events were not being sent in Jupyter notebooks (Python `voker` v0.0.10).
+
+## April 3, 2026
+
+- Added time period and agent filters to the Dashboard page.
+- Added SDK Setup page with a step-by-step quickstart guide.
+
+## March 27, 2026
+
+- Released NPM `@voker/voker` v0.0.6 with support for Gemini `generateContentStream`.
+- Added Global Search across agents, agent versions, and people.
+- Introduced an "Invite Members" button in the sidebar.
+- Implemented a Settings page with SDK Setup, Members & Roles, API Keys, and Billing sections.
+- Added Agent and Person summaries.
+
+## March 20, 2026
+
+- Added example requests and responses to the API Reference.
+- Added a Python SDK Reference section.
+- Completed wrapping of the Gemini Interactions API in Python and TypeScript SDKs, including standard and streaming modes.
+- Refined the UI for the Dashboard, Sessions, Agents, and People pages.
+
+## March 6, 2026
+
+- Added Corrections, Intents, Resolutions, and Session Timeline to the Event Session details page.
+- Fixed a dark mode display issue.
+- Added filter functionality to the Sessions, Agents, and People pages.
+
+## February 27, 2026
+
+- Added new project-level analytics dashboards.
+- Added corrections processing on event sessions.
+
+## February 20, 2026
+
+- Expanded the list of available API endpoints.
+- Released Python `voker` v0.0.3 and NPM `@voker/voker` v0.0.1.
+
+## February 13, 2026
+
+- Foundational infrastructure updates.
+
+## January 23, 2026
+
+- Added `base_X_client` parameter to the Python Anthropic, Gemini, and OpenAI SDKs for use with SDK wrappers such as PostHog.
+- Added streaming support for the Gemini Generate Content and Interactions APIs.
+
+## January 16, 2026
+
+- Added session summaries and outlines to the Sessions view.
+- Revised the Agents page: added agent descriptions and the ability to deprecate agents and agent versions.
+
+## January 9, 2026
+
+- Added streaming support for the OpenAI Chat Completions and Responses APIs.
+
+## January 2, 2026
+
+- Added a Waitlist Signup page.
+- Added full-text search across session events.
+- Added system information to events to aid debugging.
+
+## December 29, 2025
+
+- Added Interactions API support for Gemini.
+
+## December 15, 2025
+
+- Released the Python SDK with basic support for OpenAI, Anthropic, and Gemini.
+- Added Create Events endpoints to the REST API.

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "luma",
+  "name": "Voker",
+  "logo": {
+    "light": "https://media.brand.dev/cc686793-acec-465e-89e4-5aa37991dadf.svg",
+    "dark": "https://media.brand.dev/cc686793-acec-465e-89e4-5aa37991dadf.svg"
+  },
+  "favicon": "https://media.brand.dev/7e799a1f-f1b3-493f-9f68-e0761e5b5fe1.png",
+  "colors": {
+    "primary": "#044c44",
+    "light": "#7c9c9c",
+    "dark": "#c9d5d3"
+  },
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/voker-ai"
+    }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "overview",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Concepts",
+            "pages": [
+              "concepts/events",
+              "concepts/agents",
+              "concepts/people"
+            ]
+          },
+          {
+            "group": "SDKs",
+            "pages": [
+              "sdks/python",
+              "sdks/typescript"
+            ]
+          },
+          {
+            "group": "Providers",
+            "pages": [
+              "providers/openai",
+              "providers/anthropic",
+              "providers/gemini",
+              "providers/ai-sdk"
+            ]
+          },
+          {
+            "group": "Resources",
+            "pages": [
+              "resources/changelog"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "API",
+            "pages": [
+              "api/reference"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/overview",
+      "permanent": false
+    }
+  ]
+}

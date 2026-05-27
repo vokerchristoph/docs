@@ -1,0 +1,263 @@
+---
+title: "Voker TypeScript SDK: Installation and Full Reference"
+sidebarTitle: "TypeScript"
+description: "Reference for the Voker TypeScript SDK. Covers VokerClient, ApiClient, all TypeScript types, and integration with OpenAI, Anthropic, Gemini, and the AI SDK."
+---
+
+The Voker TypeScript SDK lets you add analytics to AI agents built with OpenAI, Anthropic, Gemini, the Vercel AI SDK, and other LLM providers. You swap your existing provider import for the Voker-wrapped version, tag each call with a session and agent name, and Voker captures every interaction in the background — no additional latency, no changes to the rest of your code.
+
+## Installation
+
+<CodeGroup>
+
+```bash npm
+npm install @voker/voker
+```
+
+```bash pnpm
+pnpm add @voker/voker
+```
+
+```bash bun
+bun add @voker/voker
+```
+
+```bash yarn
+yarn add @voker/voker
+```
+
+</CodeGroup>
+
+<Note>
+  Set the `VOKER_API_KEY` environment variable to your API key before using the SDK. You can find your key in the Voker dashboard.
+</Note>
+
+## Quick start
+
+Replace your existing LLM provider import with the Voker-wrapped version. No other code changes are required.
+
+```typescript
+// Before
+import { OpenAI } from 'openai';
+
+// After
+import { OpenAI } from '@voker/voker/ai/provider-openai';
+
+const client = new OpenAI();
+
+await client.chat.completions.create({
+    vokerAgent: 'customer-support-agent', // required
+    vokerSession: 'user-session-1',       // required
+    model: 'gpt-4o',
+    messages: [{ role: 'user', content: 'Hello, world!' }],
+});
+```
+
+The `vokerAgent` parameter identifies which agent handled the request. The `vokerSession` parameter ties the call to a specific user session. Both are required for Voker to associate the event with the correct agent and person in your dashboard.
+
+For provider-specific setup guides, see [OpenAI](/providers/openai), [Anthropic](/providers/anthropic), [Gemini](/providers/gemini), and [AI SDK](/providers/ai-sdk).
+
+## VokerClient
+
+`VokerClient` is the recommended way to create and manage Agents, Agent Versions, People, and Events from your application code. All API requests run in the background, so calling any method on `VokerClient` does not block the calling thread.
+
+```typescript
+import { VokerClient } from '@voker/voker';
+
+const client = new VokerClient();
+await client.start();
+
+// Create an agent
+await client.agents.create({ agentName: 'customer-support-agent', description: 'Handles customer queries' });
+
+// Track a person
+await client.people.create({ personId: 'user-123', properties: { plan: 'pro', email: 'user@example.com' } });
+
+// Record an event
+await client.events.create({
+    vokerAgent: 'customer-support-agent',
+    vokerSession: 'user-session-1',
+    vokerPerson: 'user-123',
+    eventName: 'llm',
+    properties: { model: 'gpt-4o', tokens: 142 },
+});
+
+// Flush pending requests and shut down before your process exits
+await client.close();
+```
+
+### VokerClient
+
+The main entry point. Instantiate once and reuse throughout your application.
+
+| Field           | Type                         | Description                                         |
+| --------------- | ---------------------------- | --------------------------------------------------- |
+| `events`        | `VokerClient_Events`         | Create events tied to sessions, agents, and people. |
+| `people`        | `VokerClient_People`         | Create and update person records.                   |
+| `agents`        | `VokerClient_Agents`         | Create agent records.                               |
+| `agentVersions` | `VokerClient_AgentVersions`  | Create agent version records.                       |
+
+**`start()`** — Initializes the background worker. Call this once before making any other requests.
+
+**`close()`** — Waits for all pending background requests to complete and shuts down the worker. Call this before your process exits to avoid dropped events.
+
+### VokerClient_Agents
+
+**`create(payload: CreateAgentPayload)`** — Creates an agent with the given name. If the agent already exists, the call is a no-op.
+
+### VokerClient_AgentVersions
+
+**`create(agentName: string, payload: CreateAgentVersionPayload)`** — Creates a new version under the specified agent.
+
+### VokerClient_Events
+
+**`create(payload: ClientCreateEventPayload)`** — Enqueues an event for background delivery. `vokerSession` and `eventName` are required; agent, version, and person association fields are optional.
+
+### VokerClient_People
+
+**`create(payload: CreatePersonPayload)`** — Creates a person record. If the person already exists, the call is a no-op.
+
+**`update(personId: string, payload: UpdatePersonPayload)`** — Merges the provided properties into an existing person record.
+
+## ApiClient
+
+`ApiClient` gives you direct access to the Voker REST API. Use it when you need to fetch existing records — for example, to check whether an agent or person exists before creating one, or to retrieve a fingerprint ID for custom event tracking. Requests are made on the calling thread and return typed response objects.
+
+```typescript
+import { ApiClient } from '@voker/voker';
+
+const api = new ApiClient();
+
+// Fetch an agent
+const agent = await api.agents.get('customer-support-agent');
+console.log(agent.agentName, agent.agentNumber);
+
+// Fetch a person
+const person = await api.people.get('user-123');
+
+// Create a fingerprint for anonymous tracking
+const fingerprint = await api.fingerprints.create();
+console.log(fingerprint.fingerprintId);
+```
+
+### ApiClient
+
+| Field           | Type                        | Description                                      |
+| --------------- | --------------------------- | ------------------------------------------------ |
+| `events`        | `ApiClient_Events`          | Create events directly via the API.              |
+| `people`        | `ApiClient_People`          | Get, create, and update person records.          |
+| `fingerprints`  | `ApiClient_Fingerprints`    | Create anonymous fingerprint identifiers.        |
+| `agents`        | `ApiClient_Agents`          | Create and fetch agent records.                  |
+| `agentVersions` | `ApiClient_AgentVersions`   | Create and fetch agent version records.          |
+
+### ApiClient_Agents
+
+**`create(payload: CreateAgentPayload) -> Agent`** — Creates and returns a new agent.
+
+**`get(agentName: string) -> Agent`** — Returns the agent with the given name.
+
+### ApiClient_AgentVersions
+
+**`create(agentName: string, payload: CreateAgentVersionPayload) -> AgentVersion`** — Creates and returns a new version under the given agent.
+
+**`get(agentName: string, agentVersionName: string) -> AgentVersion`** — Returns the specified agent version.
+
+### ApiClient_Events
+
+**`create(payload: CreateEventPayload)`** — Creates an event directly via the API.
+
+### ApiClient_Fingerprints
+
+**`create() -> Fingerprint`** — Generates and returns a new anonymous fingerprint identifier.
+
+### ApiClient_People
+
+**`get(personId: string) -> Person`** — Returns the person with the given ID.
+
+**`create(payload: CreatePersonPayload) -> Person`** — Creates and returns a new person.
+
+**`update(personId: string, payload: UpdatePersonPayload) -> Person`** — Merges properties into an existing person and returns the updated record.
+
+## Types
+
+These TypeScript types are used as parameters and return values throughout the SDK.
+
+### CreateAgentPayload
+
+| Field         | Type                        | Description                            |
+| ------------- | --------------------------- | -------------------------------------- |
+| `agentName`   | `string`                    | Unique identifier name for the agent.  |
+| `description` | `string \| null \| undefined` | Optional human-readable description. |
+
+### CreateAgentVersionPayload
+
+| Field                | Type                        | Description                                  |
+| -------------------- | --------------------------- | -------------------------------------------- |
+| `agentVersionName`   | `string`                    | Unique name for this version within the agent. |
+| `description`        | `string \| null \| undefined` | Optional description.                       |
+
+### ClientCreateEventPayload
+
+| Field                | Type                      | Required | Description                                         |
+| -------------------- | ------------------------- | -------- | --------------------------------------------------- |
+| `vokerSession`       | `string`                  | Yes      | Session identifier to associate this event with.    |
+| `eventName`          | `string`                  | Yes      | Name of the event being recorded.                   |
+| `properties`         | `Record<string, any>`     | Yes      | Arbitrary key-value metadata for the event.         |
+| `vokerAgent`         | `string \| undefined`     | No       | Agent name to associate this event with.            |
+| `vokerAgentVersion`  | `string \| undefined`     | No       | Agent version name to associate this event with.    |
+| `vokerPerson`        | `string \| undefined`     | No       | Person ID to associate this event with.             |
+
+### CreatePersonPayload
+
+| Field        | Type                            | Description                                      |
+| ------------ | ------------------------------- | ------------------------------------------------ |
+| `personId`   | `string`                        | Your application's identifier for this person.   |
+| `properties` | `Record<string, any> \| undefined` | Optional key-value metadata.                  |
+
+### UpdatePersonPayload
+
+| Field        | Type                  | Description                              |
+| ------------ | --------------------- | ---------------------------------------- |
+| `properties` | `Record<string, any>` | Properties to merge into the person record. |
+
+### Agent
+
+Represents an AI agent registered in Voker.
+
+| Field           | Type              | Description                                       |
+| --------------- | ----------------- | ------------------------------------------------- |
+| `agentName`     | `string`          | Unique identifier name for the agent.             |
+| `description`   | `string \| null`  | Optional human-readable description.              |
+| `agentNumber`   | `number`          | Auto-assigned numeric identifier.                 |
+| `createdAt`     | `Date`            | Timestamp when the agent was created.             |
+| `deprecatedAt`  | `Date \| null`    | Timestamp when the agent was deprecated, if ever. |
+
+### AgentVersion
+
+Represents a specific version of an agent.
+
+| Field                | Type             | Description                                              |
+| -------------------- | ---------------- | -------------------------------------------------------- |
+| `agentVersionName`   | `string`         | Unique name for this version within the agent.           |
+| `description`        | `string \| null` | Optional description.                                    |
+| `agentVersionNumber` | `number`         | Auto-assigned numeric identifier.                        |
+| `createdAt`          | `Date`           | Timestamp when the version was created.                  |
+| `deprecatedAt`       | `Date \| null`   | Timestamp when the version was deprecated, if ever.      |
+
+### Fingerprint
+
+An anonymous identifier used to track activity without a known person ID.
+
+| Field           | Type     | Description               |
+| --------------- | -------- | ------------------------- |
+| `fingerprintId` | `string` | Unique fingerprint value.  |
+
+### Person
+
+Represents a user or entity tracked in Voker.
+
+| Field        | Type                           | Description                                    |
+| ------------ | ------------------------------ | ---------------------------------------------- |
+| `personId`   | `string`                       | Your application's identifier for this person. |
+| `properties` | `Record<string, any> \| null`  | Arbitrary key-value metadata.                  |
+| `createdAt`  | `Date`                         | Timestamp when the person was first created.   |

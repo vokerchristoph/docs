@@ -1,0 +1,92 @@
+{
+  "projectType": "saas",
+  "projectName": "Voker",
+  "projectDescription": "Analytics platform for AI agents that tracks LLM interactions, sessions, and user behavior across Python and TypeScript applications.",
+  "theme": "luma",
+  "primaryColor": "#044c44",
+  "lightColor": "#7c9c9c",
+  "darkColor": "#c9d5d3",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "overview",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Concepts",
+            "pages": [
+              "concepts/events",
+              "concepts/agents",
+              "concepts/people"
+            ]
+          },
+          {
+            "group": "SDKs",
+            "pages": [
+              "sdks/python",
+              "sdks/typescript"
+            ]
+          },
+          {
+            "group": "Providers",
+            "pages": [
+              "providers/openai",
+              "providers/anthropic",
+              "providers/gemini",
+              "providers/ai-sdk"
+            ]
+          },
+          {
+            "group": "Resources",
+            "pages": [
+              "resources/changelog"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "API",
+            "pages": [
+              "api/reference"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "LLM interaction tracking across OpenAI, Anthropic, Gemini, and AI SDK",
+    "Session-level analytics grouping multi-turn conversations",
+    "Agent and agent version management for A/B testing and iteration",
+    "User-level tracking with People profiles and metadata",
+    "Drop-in SDK replacement with minimal code changes",
+    "Background event sending with no added latency",
+    "Environment fingerprinting for reproducibility and debugging",
+    "Dashboard with filters for time period and agent"
+  ],
+  "publicApiSurface": [
+    "POST /api/v1/events — Create an LLM event",
+    "PUT /api/v1/people — Create a person",
+    "GET /api/v1/people/{person_id} — Retrieve a person",
+    "PUT /api/v1/people/{person_id} — Update a person",
+    "PUT /api/v1/fingerprints — Create a fingerprint",
+    "PUT /api/v1/agents — Create an agent",
+    "GET /api/v1/agents/{agent_name} — Retrieve an agent",
+    "PUT /api/v1/agents/{agent_name}/agent-versions — Create an agent version",
+    "GET /api/v1/agents/{agent_name}/agent-versions/{agent_version_name} — Retrieve an agent version",
+    "VokerClient (Python/TypeScript) — Background-safe client for events, people, agents",
+    "ApiClient (Python/TypeScript) — Direct API client for synchronous operations",
+    "voker.ai.provider_openai.OpenAI — Drop-in OpenAI replacement (Python)",
+    "@voker/voker/ai/provider-openai OpenAI — Drop-in OpenAI replacement (TypeScript)",
+    "wrapAiSdk() — Wrap Vercel AI SDK for tracking (TypeScript)"
+  ]
+}

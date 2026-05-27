@@ -1,0 +1,94 @@
+---
+title: "Integrate Voker with Gemini to Track LLM API Calls"
+sidebarTitle: "Gemini"
+description: "Instrument your Google Gemini SDK with Voker in one line. Track Generate Content and Interactions API calls, including streaming, across agents and sessions."
+icon:
+  style: "brands"
+  name: "google"
+  library: "fontawesome"
+---
+
+Voker wraps the Google Generative AI SDK with a drop-in replacement that captures every Gemini call automatically. You swap one import, add two parameters to your existing calls, and Voker records prompts, completions, model metadata, and session context in the background. Both the Generate Content API and the Interactions API are supported, including streaming responses.
+
+## Installation
+
+Install the Voker SDK alongside the Google Generative AI SDK.
+
+<CodeGroup>
+
+```bash pip
+pip install voker google-generativeai
+```
+
+```bash uv
+uv add voker google-generativeai
+```
+
+```bash npm
+npm install @voker/voker @google/generative-ai
+```
+
+```bash pnpm
+pnpm add @voker/voker @google/generative-ai
+```
+
+</CodeGroup>
+
+## Usage
+
+Replace your existing Google Generative AI import with the Voker-wrapped version, then add `voker_agent` and `voker_session` to each call you want to track.
+
+<Tabs>
+  <Tab title="Python">
+
+```python
+# Before
+from google.generativeai import GenerativeModel
+
+# After
+from voker.ai.provider_gemini import GenerativeModel
+
+model = GenerativeModel("gemini-1.5-pro")
+
+model.generate_content(
+    voker_agent="my-agent",      # required
+    voker_session="session-123", # required
+    contents="Write a short poem about the ocean."
+)
+```
+
+  </Tab>
+  <Tab title="TypeScript">
+
+```typescript
+// Before
+import { GoogleGenerativeAI } from '@google/generative-ai';
+
+// After
+import { GoogleGenerativeAI } from '@voker/voker/ai/provider-gemini';
+
+const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
+const model = genAI.getGenerativeModel({ model: 'gemini-1.5-pro' });
+
+await model.generateContent({
+    vokerAgent: 'my-agent',      // required
+    vokerSession: 'session-123', // required
+    contents: [{ role: 'user', parts: [{ text: 'Write a short poem about the ocean.' }] }]
+});
+```
+
+  </Tab>
+</Tabs>
+
+`voker_agent` (Python) / `vokerAgent` (TypeScript) identifies which agent made the call. `voker_session` / `vokerSession` ties the call to a specific user session. Both are required for Voker to attribute events correctly.
+
+Voker tracks both the Generate Content API and the Interactions (chat) API. Streaming calls are fully supported — Voker buffers the streamed output and records the complete response once the stream finishes.
+
+<Warning>
+  Voker does not currently support the Audio, Video, or Image modalities of the Gemini API. Only text-based Generate Content and Interactions API calls are tracked.
+</Warning>
+
+## Next steps
+
+- [Python SDK reference](/sdks/python) — environment setup, API key configuration, and full method reference.
+- [TypeScript SDK reference](/sdks/typescript) — installation, configuration, and type definitions.

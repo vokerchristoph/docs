@@ -1,0 +1,47 @@
+---
+title: "Agents and Agent Versions: Versioned AI Assistants"
+sidebarTitle: "Agents"
+description: "Understand how Voker separates an agent's logical identity from its versioned configurations, so you can iterate safely and compare behavior over time."
+---
+
+In Voker, your AI assistant has two layers of identity: the agent, which represents what it does, and the agent version, which represents how it does it at a specific point in time. Keeping these separate lets you evolve your agent's behavior — changing its prompt, model, or tools — without losing the continuity of its history or disrupting your analytics.
+
+## Agents
+
+An agent is a stable, long-lived entity that represents a logical capability in your system. It defines the high-level purpose of the assistant, such as a customer support bot or a document analyzer. The agent itself does not change; it is the consistent anchor that connects all versions and events over time.
+
+Think of an agent as the "what" — what this assistant is for, what problem it solves, and how it appears in your system.
+
+Example agent names:
+
+```
+customer-support-agent
+document-analyzer
+onboarding-assistant
+```
+
+## Agent versions
+
+An agent version is a specific configuration of an agent at a point in time. It captures everything that shapes the model's behavior:
+
+- The model being used
+- The system prompt
+- Tool configurations
+- Any other behavioral settings
+
+When you change any of these, you create a new version. The agent stays the same; only its configuration changes.
+
+Example version names:
+
+```
+v1.0
+v1.2
+gpt4o-with-tools
+prompt-experiment-march
+```
+
+<Note>
+Versioning is what makes safe iteration possible. Because each version is tracked independently, you can roll out changes without losing visibility into how previous configurations performed. You can also run A/B comparisons between versions — for example, comparing response quality or session completion rates between `v1.1` and `v1.2` — without any custom instrumentation.
+</Note>
+
+Voker ties every event to a specific agent version, so your analytics always reflect which configuration was responsible for a given interaction.

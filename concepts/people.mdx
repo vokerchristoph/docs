@@ -1,0 +1,35 @@
+---
+title: "People: Track End Users and Their Agent Interactions"
+sidebarTitle: "People"
+description: "Learn how Voker models end users as people, how to create them explicitly or automatically, and how to handle multi-tenant systems with users of users."
+---
+
+Every interaction your agent has is tied to a person — the individual who triggered it. People are how Voker connects raw events to real users, letting you analyze usage patterns, track behavior over time, and understand outcomes at the individual level. Before you can get meaningful analytics, you need to make sure your events are linked to the right people.
+
+## What is a person?
+
+A person represents an end user in your system. Voker uses a person ID — a unique string you provide — to identify each individual. This ID is the stable anchor that connects all of a user's events across sessions and over time.
+
+<Tip>
+Use a stable, permanent identifier as your person ID — your internal user ID or a database primary key works well. Avoid using values that can change or be reused, like session tokens, temporary IDs, or email addresses that users might update. A consistent person ID ensures that all of a user's activity is accurately associated in your analytics.
+</Tip>
+
+## Creating a person
+
+You can explicitly create a person using the SDK by providing a unique person ID and optional metadata. If a person with the same ID already exists, the SDK returns the existing record rather than creating a duplicate — so it's safe to call this multiple times for the same user.
+
+Optional metadata lets you attach additional context to a person, such as their account tier, signup date, or any other attributes useful for segmentation.
+
+## Auto-creating people from events
+
+You don't need to manage person creation as a separate step. When you create an event and provide a person ID, Voker automatically creates the person if they don't already exist. This makes it easy to instrument your agent without building a separate user-sync flow — just pass the person ID alongside each event, and Voker handles the rest.
+
+## Multi-tenant systems: users of users
+
+If your product serves businesses that have their own end users, you can model each end user as a separate person in Voker. Use metadata to associate each person with their parent account, organization, or tenant.
+
+<Note>
+This pattern lets you track activity at both levels: you can analyze what an individual user does, and also aggregate activity by account or tenant. For example, you might store an `organization_id` in each person's metadata, then filter your analytics by that field to understand usage across a specific customer's team.
+</Note>
+
+This approach works well for B2B products where your direct customer manages a team of end users — each team member becomes a person in Voker, linked to the parent account through metadata.

@@ -1,0 +1,93 @@
+---
+title: "Integrate Voker with OpenAI to Track Agent LLM Calls"
+sidebarTitle: "OpenAI"
+description: "Instrument your OpenAI SDK with Voker in one line. Track Chat Completions and Responses API calls across agents and sessions without changing your logic."
+icon:
+  style: "brands"
+  name: "openai"
+  library: "fontawesome"
+---
+
+Voker wraps the OpenAI SDK with a drop-in replacement that captures every LLM call automatically. You swap one import, add two parameters to your existing calls, and Voker records inputs, outputs, model metadata, and session context in the background — no middleware, no proxies, no latency overhead.
+
+## Installation
+
+Install the Voker SDK alongside the OpenAI SDK.
+
+<CodeGroup>
+
+```bash pip
+pip install voker openai
+```
+
+```bash uv
+uv add voker openai
+```
+
+```bash npm
+npm install @voker/voker openai
+```
+
+```bash pnpm
+pnpm add @voker/voker openai
+```
+
+</CodeGroup>
+
+## Usage
+
+Replace your existing OpenAI import with the Voker-wrapped version, then add `voker_agent` and `voker_session` to each call you want to track.
+
+<Tabs>
+  <Tab title="Python">
+
+```python
+# Before
+from openai import OpenAI
+
+# After
+from voker.ai.provider_openai import OpenAI
+
+client = OpenAI()
+
+client.chat.completions.create(
+    voker_agent="my-agent",      # required
+    voker_session="session-123", # required
+    model="gpt-4o",
+    messages=[{"role": "user", "content": "Hello!"}]
+)
+```
+
+  </Tab>
+  <Tab title="TypeScript">
+
+```typescript
+// Before
+import { OpenAI } from 'openai';
+
+// After
+import { OpenAI } from '@voker/voker/ai/provider-openai';
+
+const client = new OpenAI();
+
+await client.chat.completions.create({
+    vokerAgent: 'my-agent',      // required
+    vokerSession: 'session-123', // required
+    model: 'gpt-4o',
+    messages: [{ role: 'user', content: 'Hello!' }]
+});
+```
+
+  </Tab>
+</Tabs>
+
+`voker_agent` (Python) / `vokerAgent` (TypeScript) identifies which agent made the call. `voker_session` / `vokerSession` ties the call to a specific user session. Both are required for Voker to attribute events correctly.
+
+<Warning>
+  Voker does not currently support the Audio, Video, or Image modalities of the OpenAI API. Only text-based Chat Completions and Responses API calls are tracked.
+</Warning>
+
+## Next steps
+
+- [Python SDK reference](/sdks/python) — environment setup, API key configuration, and full method reference.
+- [TypeScript SDK reference](/sdks/typescript) — installation, configuration, and type definitions.

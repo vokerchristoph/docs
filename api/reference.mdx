@@ -1,0 +1,502 @@
+---
+title: "Voker REST API: Events, Agents, and People Endpoints"
+sidebarTitle: "Reference"
+description: "Full reference for the Voker REST API. Create LLM events, manage agents, agent versions, people, and fingerprints with authenticated HTTP requests."
+---
+
+The Voker REST API lets you send LLM events directly to Voker, manage agents, people, and fingerprints, and integrate analytics into any environment where a Voker SDK is not available. All requests target the base URL `https://app.voker.ai` and must include your API key as a Bearer token in the `Authorization` header.
+
+<Note>
+  Pass your API key as a Bearer token in the Authorization header: `Authorization: Bearer YOUR_API_KEY`
+
+  Set the `VOKER_API_KEY` environment variable in your application to keep your key out of source code.
+</Note>
+
+---
+
+## Events
+
+### POST /api/v1/events
+
+Send an LLM event to Voker. Use this endpoint to record every LLM call your agent makes, including the full request and response payloads.
+
+**Request body**
+
+<ParamField body="event_name" type="string" required>
+  Type of the event. Currently, only `"llm"` is supported.
+</ParamField>
+
+<ParamField body="properties" type="object" required>
+  LLM event properties. `inputs` contains the body of the LLM call; `output` contains the response from the LLM provider in the provider-specific format.
+</ParamField>
+
+<ParamField body="fingerprint_id" type="string" required>
+  The fingerprint of the client that generated the event. Create a fingerprint with `PUT /api/v1/fingerprints` and reuse the returned `fingerprint_id` across events from the same environment.
+</ParamField>
+
+<ParamField body="session" type="string" required>
+  The unique identifier of the session associated with the event.
+</ParamField>
+
+<ParamField body="agent" type="string">
+  The name of the agent associated with the event. If this agent does not exist, it will be created automatically.
+</ParamField>
+
+<ParamField body="agent_version" type="string">
+  The name of the agent version associated with the event. If this agent version does not exist, it will be created automatically. If not supplied, a default version will be used.
+</ParamField>
+
+<ParamField body="person" type="string">
+  The unique identifier of the person associated with the event. If the person does not exist, it will be created automatically.
+</ParamField>
+
+**Responses**
+
+<AccordionGroup>
+  <Accordion title="200 — Successful response">
+    The event was accepted and recorded.
+  </Accordion>
+  <Accordion title="404 — Not found">
+    ```json
+    { "type": "fingerprint-not-found" }
+    ```
+    The `fingerprint_id` you supplied does not exist. Create a fingerprint first using `PUT /api/v1/fingerprints`.
+  </Accordion>
+</AccordionGroup>
+
+**Example request**
+
+```bash cURL
+curl --request POST \
+  --url https://app.voker.ai/api/v1/events \
+  --header "Authorization: Bearer $VOKER_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "event_name": "llm",
+    "fingerprint_id": "fp_abc123",
+    "session": "sess_xyz789",
+    "agent": "my-agent",
+    "agent_version": "v1.0.0",
+    "properties": {
+      "inputs": { "model": "gpt-4o", "messages": [{ "role": "user", "content": "Hello" }] },
+      "output": { "choices": [{ "message": { "role": "assistant", "content": "Hi there!" } }] }
+    }
+  }'
+```
+
+---
+
+## People
+
+### GET /api/v1/people/{person_id}
+
+Retrieve a person by their unique identifier.
+
+**Path parameters**
+
+<ParamField path="person_id" type="string" required>
+  The unique identifier of the person.
+</ParamField>
+
+**Responses**
+
+<AccordionGroup>
+  <Accordion title="200 — Successful response">
+    <ResponseField name="person_id" type="string" required>
+      The unique identifier of the person.
+    </ResponseField>
+    <ResponseField name="properties" type="object">
+      Arbitrary key-value properties attached to the person. May be `null`.
+    </ResponseField>
+    <ResponseField name="created_at" type="string" required>
+      ISO 8601 timestamp of when the person was created.
+    </ResponseField>
+  </Accordion>
+  <Accordion title="404 — Not found">
+    ```json
+    { "type": "person-not-found" }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+**Example request**
+
+```bash cURL
+curl --request GET \
+  --url https://app.voker.ai/api/v1/people/user_123 \
+  --header "Authorization: Bearer $VOKER_API_KEY"
+```
+
+---
+
+### PUT /api/v1/people/{person_id}
+
+Update an existing person's properties.
+
+**Path parameters**
+
+<ParamField path="person_id" type="string" required>
+  The unique identifier of the person to update.
+</ParamField>
+
+**Request body**
+
+<ParamField body="properties" type="object" required>
+  The properties to set on the person. This replaces the existing properties object.
+</ParamField>
+
+**Responses**
+
+<AccordionGroup>
+  <Accordion title="200 — Successful response">
+    <ResponseField name="person_id" type="string" required>
+      The unique identifier of the person.
+    </ResponseField>
+    <ResponseField name="properties" type="object">
+      Updated properties. May be `null`.
+    </ResponseField>
+    <ResponseField name="created_at" type="string" required>
+      ISO 8601 timestamp of when the person was created.
+    </ResponseField>
+  </Accordion>
+  <Accordion title="404 — Not found">
+    ```json
+    { "type": "person-not-found" }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+### PUT /api/v1/people
+
+Create a new person.
+
+**Request body**
+
+<ParamField body="person_id" type="string" required>
+  A unique identifier for the person. Use a stable identifier from your own system, such as a user ID or email address.
+</ParamField>
+
+<ParamField body="properties" type="object">
+  Arbitrary key-value properties to attach to the person at creation time.
+</ParamField>
+
+**Responses**
+
+<AccordionGroup>
+  <Accordion title="200 — Successful response">
+    <ResponseField name="person_id" type="string" required>
+      The unique identifier of the created person.
+    </ResponseField>
+    <ResponseField name="properties" type="object">
+      Properties attached to the person. May be `null`.
+    </ResponseField>
+    <ResponseField name="created_at" type="string" required>
+      ISO 8601 timestamp of when the person was created.
+    </ResponseField>
+  </Accordion>
+</AccordionGroup>
+
+**Example request**
+
+```bash cURL
+curl --request PUT \
+  --url https://app.voker.ai/api/v1/people \
+  --header "Authorization: Bearer $VOKER_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "person_id": "user_123",
+    "properties": { "plan": "pro", "company": "Acme" }
+  }'
+```
+
+---
+
+## Fingerprints
+
+### PUT /api/v1/fingerprints
+
+Register a fingerprint representing the environment from which events will be sent. Call this once per environment (e.g., at application startup) and reuse the returned `fingerprint_id` when creating events.
+
+**Request body**
+
+<ParamField body="language" type="string" required>
+  The programming language used by the client (e.g., `"python"`, `"typescript"`).
+</ParamField>
+
+<ParamField body="language_version" type="string" required>
+  The version of the programming language (e.g., `"3.11.4"`).
+</ParamField>
+
+<ParamField body="system" type="string" required>
+  The operating system or runtime environment (e.g., `"linux"`, `"darwin"`).
+</ParamField>
+
+<ParamField body="openai_sdk_version" type="string">
+  Version of the OpenAI SDK in use, if applicable.
+</ParamField>
+
+<ParamField body="anthropic_sdk_version" type="string">
+  Version of the Anthropic SDK in use, if applicable.
+</ParamField>
+
+<ParamField body="gemini_sdk_version" type="string">
+  Version of the Gemini SDK in use, if applicable.
+</ParamField>
+
+<ParamField body="voker_sdk_version" type="string">
+  Version of the Voker SDK in use, if applicable.
+</ParamField>
+
+<ParamField body="all_packages" type="object">
+  A map of all installed packages and their versions for debugging purposes.
+</ParamField>
+
+<ParamField body="git_repository_url" type="string">
+  URL of the Git repository associated with the running code.
+</ParamField>
+
+<ParamField body="git_branch" type="string">
+  The active Git branch.
+</ParamField>
+
+<ParamField body="git_commit_hash" type="string">
+  The full Git commit hash.
+</ParamField>
+
+<ParamField body="git_commit_date" type="string">
+  The date of the Git commit in ISO 8601 format.
+</ParamField>
+
+**Responses**
+
+<AccordionGroup>
+  <Accordion title="200 — Successful response">
+    <ResponseField name="fingerprint_id" type="string" required>
+      The unique identifier for the registered fingerprint. Pass this value as `fingerprint_id` when creating events.
+    </ResponseField>
+  </Accordion>
+</AccordionGroup>
+
+**Example request**
+
+```bash cURL
+curl --request PUT \
+  --url https://app.voker.ai/api/v1/fingerprints \
+  --header "Authorization: Bearer $VOKER_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "language": "python",
+    "language_version": "3.11.4",
+    "system": "linux",
+    "voker_sdk_version": "0.0.10",
+    "openai_sdk_version": "1.30.0"
+  }'
+```
+
+---
+
+## Agents
+
+### GET /api/v1/agents/{agent_name}
+
+Retrieve an agent by name.
+
+**Path parameters**
+
+<ParamField path="agent_name" type="string" required>
+  The unique name of the agent.
+</ParamField>
+
+**Responses**
+
+<AccordionGroup>
+  <Accordion title="200 — Successful response">
+    <ResponseField name="agent_name" type="string" required>
+      The unique name of the agent.
+    </ResponseField>
+    <ResponseField name="description" type="string">
+      Optional description of the agent. May be `null`.
+    </ResponseField>
+    <ResponseField name="agent_number" type="integer" required>
+      Auto-assigned numeric identifier for the agent.
+    </ResponseField>
+    <ResponseField name="created_at" type="string" required>
+      ISO 8601 timestamp of when the agent was created.
+    </ResponseField>
+    <ResponseField name="deprecated_at" type="string">
+      ISO 8601 timestamp of when the agent was deprecated, or `null` if active.
+    </ResponseField>
+  </Accordion>
+  <Accordion title="404 — Not found">
+    ```json
+    { "type": "agent-not-found" }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+### PUT /api/v1/agents
+
+Create a new agent.
+
+**Request body**
+
+<ParamField body="agent_name" type="string" required>
+  A unique identifier for the agent. This name is used when referencing the agent in events.
+</ParamField>
+
+<ParamField body="description" type="string">
+  An optional human-readable description of what the agent does.
+</ParamField>
+
+**Responses**
+
+<AccordionGroup>
+  <Accordion title="200 — Successful response">
+    <ResponseField name="agent_name" type="string" required>
+      The unique name of the created agent.
+    </ResponseField>
+    <ResponseField name="description" type="string">
+      Description of the agent. May be `null`.
+    </ResponseField>
+    <ResponseField name="agent_number" type="integer" required>
+      Auto-assigned numeric identifier.
+    </ResponseField>
+    <ResponseField name="created_at" type="string" required>
+      ISO 8601 timestamp of when the agent was created.
+    </ResponseField>
+    <ResponseField name="deprecated_at" type="string">
+      Always `null` for newly created agents.
+    </ResponseField>
+  </Accordion>
+</AccordionGroup>
+
+**Example request**
+
+```bash cURL
+curl --request PUT \
+  --url https://app.voker.ai/api/v1/agents \
+  --header "Authorization: Bearer $VOKER_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "agent_name": "support-bot",
+    "description": "Handles customer support queries"
+  }'
+```
+
+---
+
+## Agent versions
+
+### GET /api/v1/agents/{agent_name}/agent-versions/{agent_version_name}
+
+Retrieve a specific version of an agent.
+
+**Path parameters**
+
+<ParamField path="agent_name" type="string" required>
+  The name of the parent agent.
+</ParamField>
+
+<ParamField path="agent_version_name" type="string" required>
+  The name of the agent version.
+</ParamField>
+
+**Responses**
+
+<AccordionGroup>
+  <Accordion title="200 — Successful response">
+    <ResponseField name="agent_version_name" type="string" required>
+      The unique name of the agent version within its agent.
+    </ResponseField>
+    <ResponseField name="description" type="string">
+      Optional description of the version. May be `null`.
+    </ResponseField>
+    <ResponseField name="agent_version_number" type="integer" required>
+      Auto-assigned numeric identifier for the version.
+    </ResponseField>
+    <ResponseField name="created_at" type="string" required>
+      ISO 8601 timestamp of when the version was created.
+    </ResponseField>
+    <ResponseField name="deprecated_at" type="string">
+      ISO 8601 timestamp of when the version was deprecated, or `null` if active.
+    </ResponseField>
+  </Accordion>
+  <Accordion title="404 — Not found">
+    Returns one of the following error types:
+
+    ```json
+    { "type": "agent-not-found" }
+    ```
+
+    ```json
+    { "type": "agent-version-not-found" }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+### PUT /api/v1/agents/{agent_name}/agent-versions
+
+Create a new version for an existing agent.
+
+**Path parameters**
+
+<ParamField path="agent_name" type="string" required>
+  The name of the parent agent. The agent must already exist.
+</ParamField>
+
+**Request body**
+
+<ParamField body="agent_version_name" type="string" required>
+  A unique identifier for this version within the agent (e.g., `"v1.2.0"` or `"production"`).
+</ParamField>
+
+<ParamField body="description" type="string">
+  An optional human-readable description of what changed in this version.
+</ParamField>
+
+**Responses**
+
+<AccordionGroup>
+  <Accordion title="200 — Successful response">
+    <ResponseField name="agent_version_name" type="string" required>
+      The unique name of the created agent version.
+    </ResponseField>
+    <ResponseField name="description" type="string">
+      Description of the version. May be `null`.
+    </ResponseField>
+    <ResponseField name="agent_version_number" type="integer" required>
+      Auto-assigned numeric identifier.
+    </ResponseField>
+    <ResponseField name="created_at" type="string" required>
+      ISO 8601 timestamp of when the version was created.
+    </ResponseField>
+    <ResponseField name="deprecated_at" type="string">
+      Always `null` for newly created versions.
+    </ResponseField>
+  </Accordion>
+  <Accordion title="404 — Not found">
+    ```json
+    { "type": "agent-not-found" }
+    ```
+    The parent agent does not exist. Create it first with `PUT /api/v1/agents`.
+  </Accordion>
+</AccordionGroup>
+
+**Example request**
+
+```bash cURL
+curl --request PUT \
+  --url https://app.voker.ai/api/v1/agents/support-bot/agent-versions \
+  --header "Authorization: Bearer $VOKER_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "agent_version_name": "v1.2.0",
+    "description": "Improved intent detection"
+  }'
+```
